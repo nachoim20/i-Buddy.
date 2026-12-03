@@ -46,7 +46,7 @@ class WindowsNotifications:
         for item in notifications:
             try:
                 app_info = item.app_info
-                if is_teams(app_info.app_user_model_id or "", app_info.package_family_name or ""):
+                if is_teams(app_info.app_user_model_id or "", getattr(app_info, "package_family_name", "")):
                     teams.append(item)
             except (AttributeError, OSError):
                 # Some shell notifications no longer resolve an AppInfo after removal.
@@ -79,32 +79,42 @@ def play(kind, *, simulation):
     print(f"Evento {kind}: Windows aceptó {reports} informes HID.", flush=True)
 
 
+async def observe(source, accept, *, ready, stopped=None):
+    await source.snapshot()
+    tracker = NewNotifications()
+    ready()
+    while stopped is None or not stopped():
+        fresh = tracker.fresh(await source.snapshot())
+        if fresh:
+            # One animation per batch keeps USB writes and motor pulses bounded.
+            kind = max((source.event_type(item) for item in fresh), key=PRIORITY.__getitem__)
+            accept(kind)
+        await asyncio.sleep(1)
+
+
 async def listen(args):
     source = WindowsNotifications()
-    initial = await source.snapshot()
     if args.diagnostico:
+        initial = await source.snapshot()
         print(f"Acceso permitido. Notificaciones de Teams visibles para Windows: {len(initial)}.",
               flush=True)
         return 0
-    tracker = NewNotifications()
-    del initial
-    print("Escuchando nuevas notificaciones de Teams. Ctrl+C detiene el lector.", flush=True)
-    if args.simulacion:
-        print("Modo simulación. Se muestran categorías de eventos en la consola.", flush=True)
+
+    def ready():
+        print("Escuchando nuevas notificaciones de Teams. Ctrl+C detiene el lector.", flush=True)
+        if args.simulacion:
+            print("Modo simulación. Se muestran categorías de eventos en la consola.", flush=True)
+
+    def accept(kind):
+        try:
+            play(kind, simulation=args.simulacion)
+        except (OSError, RuntimeError) as exc:
+            print(f"Evento {kind}: error del i-Buddy. {exc}", file=sys.stderr, flush=True)
+
     deadline = asyncio.timeout(args.duracion)
     try:
         async with deadline:
-            while True:
-                items = await source.snapshot()
-                fresh = tracker.fresh(items)
-                if fresh:
-                    # One animation per batch keeps USB writes and motor pulses bounded.
-                    kind = max((source.event_type(item) for item in fresh), key=PRIORITY.__getitem__)
-                    try:
-                        play(kind, simulation=args.simulacion)
-                    except (OSError, RuntimeError) as exc:
-                        print(f"Evento {kind}: error del i-Buddy. {exc}", file=sys.stderr, flush=True)
-                await asyncio.sleep(1)
+            await observe(source, accept, ready=ready)
     except TimeoutError:
         if not deadline.expired():
             raise

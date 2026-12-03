@@ -2,6 +2,14 @@
 
 El proyecto incluye un controlador nativo de Windows, pruebas de hardware por consola, una demo local en el navegador y un lector de avisos de escritorio de Microsoft Teams. El instalador MSI queda para la aplicación definitiva.
 
+Podés probar la demo en **Simulación** sin un i-Buddy. Para usar el muñeco, cambiá a **USB real** y elegí una secuencia. Si querés que Teams active el i-Buddy automáticamente, instalá las dependencias opcionales y abrí **Iniciar i-Buddy.cmd**.
+
+- [Instalación y demo en Windows](#instalación-en-windows-11-x64)
+- [Notificaciones de Microsoft Teams](#usar-el-i-buddy-con-microsoft-teams)
+- [Cómo funciona](#cómo-funciona)
+- [Solución de problemas](#solución-de-problemas)
+- [Estado y pruebas realizadas](PROJECT_STATUS.md)
+
 ## Instalación en Windows 11 x64
 
 1. Instalá Python 3.12 x64 para tu usuario. Durante las pruebas se usó Python 3.12.16 AMD64. [Descargas de Python para Windows](https://www.python.org/downloads/windows/).
@@ -15,13 +23,14 @@ El proyecto incluye un controlador nativo de Windows, pruebas de hardware por co
 
    Si tu instalación expone Python como `python` en vez de `py`, usá `python -m venv .venv` en el primer comando. La demo y el diagnóstico USB usan la biblioteca estándar, sin paquetes de `pip`, Node.js ni controladores adicionales.
 
-4. En la página que se abre elegí **Simulación** o conectá el i-Buddy y seleccioná **USB real**. Elegí **Espectro**, **Latido doble** o **Celebración**. El botón **Detener y apagar** interrumpe una secuencia y envía apagado.
+4. En la página que se abre elegí **Simulación** o conectá el i-Buddy y seleccioná **USB real**. Elegí una de las seis secuencias. **Detener y apagar** interrumpe la animación. **Cerrar i-Buddy** apaga el muñeco y cierra el servidor local.
 
 La página se sirve en `http://127.0.0.1:8765/`. Si el navegador no se abre automáticamente, copiá la dirección impresa en PowerShell. Si el puerto está ocupado, agregá `--port 0` para elegir uno libre. Para cerrar la demo, presioná Ctrl+C en PowerShell. La consola tiene que seguir abierta mientras usás el navegador.
 
 ### Qué hace la demo
 
 - **Espectro** recorre los siete colores de cabeza. **Latido doble** reproduce dos pares de pulsos del corazón. **Celebración** combina luces, alas y giros cortos del torso.
+- **Baile RGB** alterna cuatro giros cortos y dos movimientos de alas con distintos colores. **Aleteo neón** hace dos ciclos de alas. **Ola de luces** recorre los colores alternando pulsos del corazón.
 - **Simulación** usa las mismas secuencias y muestra las salidas en la figura de la página. **USB real** usa el controlador HID de Windows y muestra cuántos informes aceptó Windows. En este modo, la figura representa los comandos enviados. La comprobación del movimiento se hace mirando el i-Buddy.
 - `serve_demo.py` escucha solo en `127.0.0.1`. El proceso local controla los tiempos de los motores y ejecuta una sola secuencia por vez. La interfaz se sirve sin recursos externos y la demo no usa cuentas, Teams ni datos corporativos.
 
@@ -34,6 +43,8 @@ Iniciá sesión en el cliente de escritorio de Teams, conectá el i-Buddy y ejec
 .\.venv\Scripts\python.exe -B .\teams_listener.py --diagnostico
 .\.venv\Scripts\python.exe -B .\teams_listener.py
 ```
+
+Después de instalar `requirements-teams.txt`, también podés abrir **Iniciar i-Buddy.cmd**. El lanzador inicia Teams si está cerrado y abre el HTML de pruebas con `pythonw.exe` en segundo plano. En esta PC, el acceso directo del escritorio apunta directamente a `pythonw.exe` para evitar el CMD. La página indica si el lector de Teams está escuchando. Si llega un aviso durante una animación, la página indica que el USB estaba ocupado. Usá **Cerrar i-Buddy** en el HTML para detener las pruebas y el lector. Teams puede seguir abierto.
 
 Dejá la consola abierta mientras quieras recibir avisos. Ctrl+C detiene el lector. Si Windows devuelve `DENIED` o `UNSPECIFIED`, revisá el acceso a las notificaciones para aplicaciones de escritorio en **Configuración → Privacidad y seguridad → Notificaciones**, según la disponibilidad en tu equipo. El diagnóstico muestra el permiso y la cantidad de avisos de Teams que expone Windows. Si no llega un aviso al centro de notificaciones, revisá los avisos en Teams y Windows. [Permiso de acceso al lector de notificaciones](https://learn.microsoft.com/en-us/windows/apps/develop/notifications/app-notifications/notification-listener), [configuración de notificaciones de Teams](https://support.microsoft.com/en-us/teams/notifications-settings/manage-notifications-in-microsoft-teams).
 
@@ -55,20 +66,40 @@ Para verificar las animaciones directamente o ver las categorías sin mover el m
 .\.venv\Scripts\python.exe -B .\teams_listener.py --simulacion
 ```
 
-## Compartir el código en GitHub
+## Cómo funciona
 
-El ZIP incluye los archivos del proyecto y `.gitignore`. El entorno virtual se crea en cada PC. Para publicar por primera vez, creá un repositorio vacío en GitHub. Desde la carpeta extraída, reemplazá `TU-USUARIO` por la cuenta u organización que corresponda y ejecutá los comandos. [GitHub Docs, agregar código local a GitHub](https://docs.github.com/en/migrations/importing-source-code/using-the-command-line-to-import-source-code/adding-locally-hosted-code-to-github?platform=windows).
-
-```powershell
-git init -b main
-git add .
-git status --short
-git commit -m "Agregar demo local del i-Buddy"
-git remote add origin https://github.com/TU-USUARIO/ibuddy-for-teams.git
-git push -u origin main
+```mermaid
+flowchart LR
+    Web[Demo HTML] --> Server[Servidor local de la demo]
+    Teams[Teams de escritorio] --> Toast[Avisos de Windows]
+    Toast --> Listener[Lector WinRT]
+    Listener --> Server
+    Server --> Seq[Secuencias y pausas]
+    Seq --> HID[Controlador HID de Windows]
+    HID --> Buddy[i-Buddy USB]
 ```
 
-Quien reciba el enlace puede clonar el repositorio o descargarlo con **Code → Download ZIP** y seguir la instalación de arriba. Si el proyecto se va a distribuir como código abierto, agregá la licencia elegida antes de anunciarlo como tal.
+| Archivo | Responsabilidad |
+| --- | --- |
+| `serve_demo.py` y `demo/` | Página local, simulación, controles USB y estado del lector de Teams. El servidor ejecuta una animación a la vez. |
+| `ibuddy_hid.py` | Detección de interfaces HID, selección del i-Buddy y envío de informes comprobados por Win32. |
+| `ibuddy_sequences.py` | Secuencias compartidas con pulsos breves, pausas de motor y apagado de salida. |
+| `teams_listener.py` y `teams_events.py` | Lectura local de avisos nuevos de Teams, clasificación orientativa y selección de una animación. También ofrecen modo de consola. |
+| `test_ibuddy.py` | Diagnóstico de las interfaces y pruebas individuales de luces, alas y torso. |
+
+## Solución de problemas
+
+| Qué ves | Qué revisar |
+| --- | --- |
+| La página se abre y el muñeco queda apagado | Verificá que esté seleccionado **USB real** y ejecutá `test_ibuddy.py diagnostico` con el mismo usuario que abrió la demo. |
+| Windows informa acceso denegado o dispositivo ocupado | Cerrá otras aplicaciones que usen el i-Buddy y ejecutá la prueba desde tu sesión normal de Windows. |
+| Escucha activa y ningún aviso de Teams | Confirmá que el mensaje aparece como aviso del cliente de Teams en el centro de notificaciones de Windows. El lector observa avisos nuevos desde que se inicia. |
+| El HTML no abre | Reabrí el lanzador o ejecutá `serve_demo.py --port 0` con el Python del entorno para elegir un puerto libre. |
+| El lector no encuentra PyWinRT | Instalá `requirements-teams.txt` con el mismo Python que vas a usar para lanzar la app. La simulación web sigue disponible. |
+
+## Obtener y compartir el proyecto
+
+Cloná el repositorio o descargalo con **Code → Download ZIP** y seguí la instalación de arriba. Cada PC crea su propio entorno virtual. El repositorio contiene código y documentación y se distribuye bajo la licencia existente. [Licencia GPL-3.0 del repositorio](https://github.com/nachoim20/i-Buddy./blob/main/LICENSE).
 
 ## Etapa 1 · Diagnóstico y pruebas de hardware
 
