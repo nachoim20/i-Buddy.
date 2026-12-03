@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Demostración local de luces y movimiento para el i-Buddy USB.">
+  <title>i-Buddy · Demo de luces y movimiento</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="masthead shell">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span> i-Buddy</div>
+    <span class="location"><span aria-hidden="true"></span> Demo local</span>
+  </header>
+
+  <main class="shell">
+    <div class="intro">
+      <div>
+        <h1>Luces y movimiento<span>.</span></h1>
+        <p>Elegí una secuencia y dale vida al i-Buddy.</p>
+      </div>
+      <fieldset class="modes" id="modes">
+        <legend>Modo de reproducción</legend>
+        <label><input name="mode" value="simulacion" type="radio" checked><span>Simulación</span></label>
+        <label><input name="mode" value="usb" type="radio" id="usb-mode"><span>USB real</span></label>
+      </fieldset>
+    </div>
+
+    <div class="console">
+      <section class="monitor" aria-labelledby="monitor-title">
+        <header class="monitor-header">
+          <h2 id="monitor-title">Vista del i-Buddy</h2>
+          <span class="mode-label" id="mode-label">Simulación</span>
+        </header>
+        <div class="stage" aria-hidden="true">
+          <div class="orbital orbital-wide"></div>
+          <div class="orbital orbital-near"></div>
+          <div class="floor"></div>
+          <div class="buddy" id="buddy" data-head="apagada" data-heart="false" data-wings="off" data-torso="off">
+            <span class="wing wing-left"></span><span class="wing wing-right"></span>
+            <div class="torso"><span class="heart"></span></div>
+            <div class="head"><i></i><i></i><span></span></div>
+            <span class="foot foot-left"></span><span class="foot foot-right"></span>
+          </div>
+        </div>
+        <div class="readout" aria-label="Salidas activas">
+          <div><span>Cabeza</span><strong id="head-status">Apagada</strong></div>
+          <div><span>Corazón</span><strong id="heart-status">Apagado</strong></div>
+          <div><span>Movimiento</span><strong id="motor-status">En reposo</strong></div>
+        </div>
+      </section>
+
+      <section class="controls" aria-labelledby="controls-title">
+        <h2 id="controls-title">Secuencias</h2>
+        <div class="sequences">
+          <button type="button" class="scene" data-scene="espectro">
+            <span class="scene-icon spectrum" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="scene-copy"><strong>Espectro</strong><span>Siete colores en la cabeza</span></span>
+            <span class="play" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="scene" data-scene="latido">
+            <span class="scene-icon pulse" aria-hidden="true">♥</span>
+            <span class="scene-copy"><strong>Latido doble</strong><span>Dos pares de pulsos en el corazón</span></span>
+            <span class="play" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="scene" data-scene="celebracion">
+            <span class="scene-icon burst" aria-hidden="true">✦</span>
+            <span class="scene-copy"><strong>Celebración</strong><span>Destellos, alas y giros</span></span>
+            <span class="play" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="scene" data-scene="baile">
+            <span class="scene-icon rhythm" aria-hidden="true">♪</span>
+            <span class="scene-copy"><strong>Baile RGB</strong><span>Giros de torso al ritmo de los colores</span></span>
+            <span class="play" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="scene" data-scene="aleteo">
+            <span class="scene-icon neon" aria-hidden="true">❖</span>
+            <span class="scene-copy"><strong>Aleteo neón</strong><span>Dos aleteos con luces de neón</span></span>
+            <span class="play" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="scene" data-scene="ola">
+            <span class="scene-icon wave" aria-hidden="true">∿</span>
+            <span class="scene-copy"><strong>Ola de luces</strong><span>Una ola de color con pulsos de corazón</span></span>
+            <span class="play" aria-hidden="true"></span>
+          </button>
+        </div>
+        <div class="activity">
+          <p id="status" role="status">Listo para simular.</p>
+          <progress id="progress" max="1" value="0" aria-label="Progreso de la secuencia"></progress>
+          <button class="stop" type="button" id="stop"><span aria-hidden="true"></span> Detener y apagar</button>
+        </div>
+      </section>
+    </div>
+    <p class="teams-status" id="teams-status" role="status" hidden></p>
+    <footer class="demo-footer">
+      <p class="tip" id="tip">Para usar el muñeco conectado, elegí <strong>USB real</strong> y reproducí una secuencia.</p>
+      <button class="exit" id="exit" type="button">Cerrar i-Buddy</button>
+    </footer>
+    <noscript>Activá JavaScript para usar los controles de la demostración.</noscript>
+  </main>
+</body>
+</html>
