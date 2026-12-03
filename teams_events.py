@@ -8,7 +8,7 @@ from ibuddy_sequences import BLUE, GREEN, HEART, RED, WINGS, Step
 
 
 TEAMS_PACKAGE = "msteams_8wekyb3d8bbwe"
-TEAMS_APP_ID = TEAMS_PACKAGE + "!msteams"
+TEAMS_APP_ID = "MSTeams_8wekyb3d8bbwe!MSTeams"
 HINTS = (
     ("llamada", re.compile(r"^(?:llamada entrante|incoming (?:teams )?call)(?:$|[ :·–-])")),
     ("mencion", re.compile(r"^(?:mencion directa|nueva mencion|direct mention|new mention|"
@@ -26,7 +26,9 @@ PRIORITY = {kind: rank for rank, kind in enumerate(ANIMATIONS)}
 
 
 def is_teams(app_id, family):
-    return app_id.casefold() == TEAMS_APP_ID or family.casefold() == TEAMS_PACKAGE
+    if family:
+        return family.casefold() == TEAMS_PACKAGE
+    return app_id.casefold() == TEAMS_APP_ID.casefold()
 
 
 def classify(title):
