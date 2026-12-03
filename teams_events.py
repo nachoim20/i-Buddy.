@@ -1,0 +1,55 @@
+"""Clasificación local de notificaciones de Teams y animaciones asociadas."""
+
+from datetime import datetime, timedelta, timezone
+import re
+from unicodedata import normalize
+
+from ibuddy_sequences import BLUE, GREEN, HEART, RED, WINGS, Step
+
+
+TEAMS_PACKAGE = "msteams_8wekyb3d8bbwe"
+TEAMS_APP_ID = TEAMS_PACKAGE + "!msteams"
+HINTS = (
+    ("llamada", re.compile(r"^(?:llamada entrante|incoming (?:teams )?call)(?:$|[ :·–-])")),
+    ("mencion", re.compile(r"^(?:mencion directa|nueva mencion|direct mention|new mention|"
+                          r"you were mentioned)(?:$|[ :·–-])|(?: te menciono| mentioned you)[.!]?$")),
+    ("reaccion", re.compile(r"^(?:nueva reaccion|reaccion a tu mensaje|new reaction|reaction to your message)"
+                            r"(?:$|[ :·–-])|(?: reacciono a tu mensaje| reacted to your message)[.!]?$")),
+)
+ANIMATIONS = {
+    "notificacion": (Step("Aviso de Teams", BLUE, 0.52),),
+    "reaccion": (Step("Reacción de Teams", RED | BLUE | HEART, 0.55),),
+    "mencion": (Step("Mención de Teams", RED | GREEN | HEART, 0.65),),
+    "llamada": (Step("Llamada de Teams", GREEN | BLUE | HEART, 0.55), *WINGS),
+}
+PRIORITY = {kind: rank for rank, kind in enumerate(ANIMATIONS)}
+
+
+def is_teams(app_id, family):
+    return app_id.casefold() == TEAMS_APP_ID or family.casefold() == TEAMS_PACKAGE
+
+
+def classify(title):
+    # The title stays in memory. No conversation body is inspected.
+    folded = re.sub(r"[\u0300-\u036f]", "", normalize("NFD", title.casefold())).strip()
+    return next((kind for kind, pattern in HINTS if pattern.search(folded)), "notificacion")
+
+
+class NewNotifications:
+    """Track identities locally while ignoring the notification history at startup."""
+
+    def __init__(self, now=None):
+        self.started = now if now is not None else datetime.now(timezone.utc)
+        self.seen = set()
+
+    def fresh(self, items, now=None):
+        current = now if now is not None else datetime.now(timezone.utc)
+        oldest = max(self.started, current - timedelta(minutes=5))
+        self.seen = {key for key in self.seen if key[1] >= oldest}
+        result = []
+        for item in items:
+            key = (item.id, item.creation_time)
+            if key[1] >= oldest and key not in self.seen:
+                self.seen.add(key)
+                result.append(item)
+        return result

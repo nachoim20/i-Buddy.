@@ -1,1 +1,158 @@
-# i-Buddy.
+# i-Buddy for Teams
+
+El proyecto incluye un controlador nativo de Windows, pruebas de hardware por consola, una demo local en el navegador y un lector de avisos de escritorio de Microsoft Teams. El instalador MSI queda para la aplicación definitiva.
+
+## Instalación en Windows 11 x64
+
+1. Instalá Python 3.12 x64 para tu usuario. Durante las pruebas se usó Python 3.12.16 AMD64. [Descargas de Python para Windows](https://www.python.org/downloads/windows/).
+2. Extraé el ZIP del proyecto o cloná su repositorio. En PowerShell, abrí la carpeta que contiene `serve_demo.py`.
+3. Creá el entorno virtual y arrancá la demo. Los comandos ejecutan directamente el Python del entorno, así que no hace falta activar el entorno ni cambiar la política de PowerShell.
+
+   ```powershell
+   py -3.12 -m venv .venv
+   .\.venv\Scripts\python.exe -B .\serve_demo.py
+   ```
+
+   Si tu instalación expone Python como `python` en vez de `py`, usá `python -m venv .venv` en el primer comando. La demo y el diagnóstico USB usan la biblioteca estándar, sin paquetes de `pip`, Node.js ni controladores adicionales.
+
+4. En la página que se abre elegí **Simulación** o conectá el i-Buddy y seleccioná **USB real**. Elegí **Espectro**, **Latido doble** o **Celebración**. El botón **Detener y apagar** interrumpe una secuencia y envía apagado.
+
+La página se sirve en `http://127.0.0.1:8765/`. Si el navegador no se abre automáticamente, copiá la dirección impresa en PowerShell. Si el puerto está ocupado, agregá `--port 0` para elegir uno libre. Para cerrar la demo, presioná Ctrl+C en PowerShell. La consola tiene que seguir abierta mientras usás el navegador.
+
+### Qué hace la demo
+
+- **Espectro** recorre los siete colores de cabeza. **Latido doble** reproduce dos pares de pulsos del corazón. **Celebración** combina luces, alas y giros cortos del torso.
+- **Simulación** usa las mismas secuencias y muestra las salidas en la figura de la página. **USB real** usa el controlador HID de Windows y muestra cuántos informes aceptó Windows. En este modo, la figura representa los comandos enviados. La comprobación del movimiento se hace mirando el i-Buddy.
+- `serve_demo.py` escucha solo en `127.0.0.1`. El proceso local controla los tiempos de los motores y ejecuta una sola secuencia por vez. La interfaz se sirve sin recursos externos y la demo no usa cuentas, Teams ni datos corporativos.
+
+## Usar el i-Buddy con Microsoft Teams
+
+Iniciá sesión en el cliente de escritorio de Teams, conectá el i-Buddy y ejecutá esto desde la carpeta del proyecto en PowerShell con tu usuario de Windows.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install --only-binary=:all: -r .\requirements-teams.txt
+.\.venv\Scripts\python.exe -B .\teams_listener.py --diagnostico
+.\.venv\Scripts\python.exe -B .\teams_listener.py
+```
+
+Dejá la consola abierta mientras quieras recibir avisos. Ctrl+C detiene el lector. Si Windows devuelve `DENIED` o `UNSPECIFIED`, revisá el acceso a las notificaciones para aplicaciones de escritorio en **Configuración → Privacidad y seguridad → Notificaciones**, según la disponibilidad en tu equipo. El diagnóstico muestra el permiso y la cantidad de avisos de Teams que expone Windows. Si no llega un aviso al centro de notificaciones, revisá los avisos en Teams y Windows. [Permiso de acceso al lector de notificaciones](https://learn.microsoft.com/en-us/windows/apps/develop/notifications/app-notifications/notification-listener), [configuración de notificaciones de Teams](https://support.microsoft.com/en-us/teams/notifications-settings/manage-notifications-in-microsoft-teams).
+
+| Aviso de Teams detectado por Windows | Animación |
+| --- | --- |
+| Aviso general, incluidos los mensajes que aparecen como aviso de Windows | Cabeza azul |
+| Título reconocible de mención directa | Amarillo y corazón |
+| Título reconocible de llamada entrante | Cian, corazón y alas |
+| Título reconocible de reacción | Magenta y corazón |
+
+La distinción por título es orientativa en español e inglés. Cada aviso de Teams con un título distinto de los patrones conocidos dispara el aviso general. La detección depende de que el cliente emita una notificación de Windows. El lector ignora el historial previo al inicio y agrupa los avisos que aparecen juntos para ejecutar una sola animación. Presencia, favoritos y ciclo de reuniones todavía requieren otro proveedor o una comprobación específica.
+
+El lector filtra por la identidad del cliente `MSTeams` antes de consultar el título. Solo procesa ese título en memoria. La consola registra categorías y resultados USB, sin cuerpos, remitentes, títulos ni IDs de notificaciones. La conexión es local y no requiere una aplicación registrada en Entra ID. [PyWinRT](https://pywinrt.readthedocs.io/en/latest/installing/).
+
+Para verificar las animaciones directamente o ver las categorías sin mover el muñeco:
+
+```powershell
+.\.venv\Scripts\python.exe -B .\teams_listener.py --prueba llamada
+.\.venv\Scripts\python.exe -B .\teams_listener.py --simulacion
+```
+
+## Compartir el código en GitHub
+
+El ZIP incluye los archivos del proyecto y `.gitignore`. El entorno virtual se crea en cada PC. Para publicar por primera vez, creá un repositorio vacío en GitHub. Desde la carpeta extraída, reemplazá `TU-USUARIO` por la cuenta u organización que corresponda y ejecutá los comandos. [GitHub Docs, agregar código local a GitHub](https://docs.github.com/en/migrations/importing-source-code/using-the-command-line-to-import-source-code/adding-locally-hosted-code-to-github?platform=windows).
+
+```powershell
+git init -b main
+git add .
+git status --short
+git commit -m "Agregar demo local del i-Buddy"
+git remote add origin https://github.com/TU-USUARIO/ibuddy-for-teams.git
+git push -u origin main
+```
+
+Quien reciba el enlace puede clonar el repositorio o descargarlo con **Code → Download ZIP** y seguir la instalación de arriba. Si el proyecto se va a distribuir como código abierto, agregá la licencia elegida antes de anunciarlo como tal.
+
+## Etapa 1 · Diagnóstico y pruebas de hardware
+
+Windows identificó el dispositivo conectado como un **i-Buddy `1130:0002`**, revisión `0100`, en el puerto 1 del concentrador `058F:6254`. Con el controlador HID nativo, Windows aceptó 3 informes en la prueba de apagado y 53 en la batería completa. El usuario confirmó visualmente todos los efectos de la batería.
+
+### Windows y dispositivos conectados
+
+- **Sistema.** Windows 11 Pro 26H2 x64, compilación `26300.10075`. El campo heredado `ProductName` del Registro dice `Windows 10 Pro`. Se usaron la versión 26H2, la compilación y la identificación de Microsoft para determinar el nombre del sistema. [Microsoft, Windows 11 versión 26H2](https://blogs.windows.com/windowsexperience/2026/09/29/how-to-get-the-windows-11-2026-update/), [familia de compilaciones 26300](https://learn.microsoft.com/en-us/windows-insider/release-notes/release-preview-24h2-25h2/build-26200-10066-26300-10066).
+- **Inventario.** PnPUtil enumeró 20 nodos conectados con el filtro de bus USB y 19 con el filtro de clase HID. Los filtros pueden incluir un mismo nodo. Se identificó un dispositivo compuesto i-Buddy `1130:0002`. La búsqueda del PID `0001` dio cero coincidencias conectadas.
+- **Pila de controladores.** Dispositivo compuesto iniciado, código de problema PnP `0`, con `usb.inf` y servicio `usbccgp`. Las dos interfaces usan `input.inf` y `HidUsb` y tienen su colección HID habilitada.
+
+### Descriptores medidos en el dispositivo
+
+| Interfaz | Clase/subclase/protocolo USB | Uso HID | Endpoint de interrupción | Descriptor de informes | Bytes de informe en Windows (entrada/salida/feature) |
+| --- | --- | --- | --- | --- | --- |
+| `MI_00` | `03 / 00 / 00` | `0001:0000` | `0x81` IN, 8 bytes, 10 ms | 41 bytes | `0 / 9 / 9` |
+| `MI_01` | `03 / 00 / 00` | `0001:0003` | `0x82` IN, 8 bytes, 10 ms | 23 bytes | `0 / 9 / 0` |
+
+USB 1.10 a baja velocidad, endpoint de control `EP0` con paquete máximo de 8 bytes, una configuración de 59 bytes y dos interfaces HID 1.10. La configuración declara alimentación por bus y 100 mA. Los descriptores de cadena identifican el idioma `0x0409` y el producto `i-Buddy`. Fabricante y número de serie tienen índice cero. Los endpoints adicionales son ambos IN. Los dos descriptores de informes declaran 8 bytes de salida sin ID explícito y Windows presenta el prefijo `00`, que eleva la longitud a 9 bytes. Las capacidades HID se leyeron con `HidP_GetCaps` y los descriptores USB mediante consultas al concentrador. [Microsoft, velocidad USB](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/usbspec/ne-usbspec-_usb_device_speed), [descriptores desde un concentrador USB](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/usbioctl/ni-usbioctl-ioctl_usb_get_descriptor_from_node_connection).
+
+<details>
+<summary>Descriptores USB y HID en hexadecimal</summary>
+
+```text
+Dispositivo
+12 01 10 01 00 00 00 08 30 11 02 00 00 01 00 02 00 01
+
+Configuración, interfaces, HID y endpoints
+09 02 3b 00 02 01 00 80 32
+09 04 00 00 01 03 00 00 00
+09 21 10 01 00 01 22 29 00
+07 05 81 03 08 00 0a
+09 04 01 00 01 03 00 00 00
+09 21 10 01 21 01 22 17 00
+07 05 82 03 08 00 0a
+
+Informes HID MI_00
+05 01 09 00 a1 01 95 08 75 08 15 00 26 ff 00 05 07 19 00 2a ff 00
+b1 00 15 00 25 01 95 40 75 01 05 08 19 01 29 40 91 02 c0
+
+Informes HID MI_01
+05 01 09 03 a1 01 15 00 25 01 95 40 75 01 05 08 19 01 29 40 91 02 c0
+```
+
+</details>
+
+### Python y revisión de `ibuddy`
+
+Se encontró un Python **3.12.16 AMD64 de 64 bits** en el runtime de Codex y se creó `work\.venv`. El alias `python.exe` del PATH falló al arrancar en esta sesión. El controlador y el script nativos usan la biblioteca estándar de Python.
+
+Antes de instalar `ibuddy` 1.0.1, se descargaron el wheel y el paquete fuente, se verificaron sus SHA-256 publicados en PyPI y se compararon los tres módulos de Python de ambos paquetes byte por byte. Se revisaron la búsqueda de interfaces, las llamadas a Win32, la formación del informe, los efectos y el cierre. También se verificó el SHA-256 de `pywinusb` 0.4.2 y se revisaron su script de instalación y las rutas HID pertinentes. [Distribución de `ibuddy`](https://pypi.org/project/ibuddy/1.0.1/), [distribución de `pywinusb`](https://pypi.org/project/pywinusb/0.4.2/).
+
+Ambos paquetes quedaron instalados y `pip check` pasó. En el entorno restringido, `pywinusb` falló con `0xC0000008` (`STATUS_INVALID_HANDLE`) al consultar atributos durante la enumeración. Fuera del sandbox, `pywinusb` enumeró las dos colecciones reales `0002` e `IBuddyDevice(auto_reset=False)` devolvió `IBuddyNotFoundError`.
+
+- El constructor de `ibuddy` llama al descubrimiento que filtra `1130:0001`. Su ruta alternativa, que el constructor no usa, también filtra `0001`. Por ese filtro, la versión publicada no selecciona el equipo conectado `1130:0002`.
+- El método que envía informes ignora el valor de retorno de `HidD_SetOutputReport`. Una llamada de alto nivel sin excepción resulta insuficiente para comprobar la entrega.
+- El método de color enciende también un bit activo en bajo de las alas. Las pruebas de color de este proyecto construyen cada estado desde apagado y solo habilitan los bits RGB.
+
+### Controlador nativo
+
+`ibuddy_hid.py` enumera las rutas HID mediante Configuration Manager y abre el dispositivo mediante `CreateFileW`. Solo permite emitir un comando por una colección `MI_01` con VID/PID compatibles, un informe de salida de nueve bytes y capacidad declarada para el identificador `0`. Para `0001` también exige que la cadena de producto identifique al i-Buddy, dado que ese identificador aparece asociado a otro producto en el repositorio de IDs USB. [USB ID Repository, VID 1130](https://usb-ids.gowdy.us/read/UD/1130).
+
+La trama validada para `0002` usa un byte `00` para el ID de informe de Windows y un cuerpo `55 53 42 43 00 40 02 XX`. `XX` parte de `FF` para apagado completo y se limpian únicamente los bits de las salidas seleccionadas. El código histórico tiene la misma cabecera de acción y refiere a la interfaz 1. Esa implementación usa dos transferencias `SET_REPORT` con libusb. La alternativa usa el informe único de `ibuddy` mediante `HidD_SetOutputReport` y verifica el resultado de Win32. Funcionó en `MI_01` del i-Buddy conectado, con `HidUsb` y los permisos del usuario de Windows fuera del sandbox de Codex. [Código histórico de libibuddy](https://github.com/rosorio/libibuddy/blob/master/src/ibuddy.c), [biblioteca histórica para Windows](https://ibuddylib.sourceforge.net/), [Microsoft, HidD_SetOutputReport](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/hidsdi/nf-hidsdi-hidd_setoutputreport).
+
+### Uso
+
+Los ejemplos parten del directorio del proyecto. Ejecutalos desde una sesión de Windows con acceso HID. El primer comando solo consulta las colecciones. El segundo solo envía el estado apagado. El último ejecuta una vuelta con cuenta regresiva para observar la figura.
+
+```powershell
+.\.venv\Scripts\python.exe -B .\test_ibuddy.py diagnostico
+.\.venv\Scripts\python.exe -B .\test_ibuddy.py apagar
+.\.venv\Scripts\python.exe -B .\test_ibuddy.py todo --espera 5
+```
+
+| Prueba | Argumento |
+| --- | --- |
+| Cabeza, un color | `rojo`, `verde`, `azul`, `amarillo`, `cian`, `magenta`, `blanco` |
+| Ocho estados RGB, incluido apagado | `rgb` |
+| Corazón | `corazon-encender`, `corazon-apagar`, `corazon` |
+| Alas, subir y bajar | `alas` |
+| Torso | `torso-izquierda`, `torso-derecha`, `torso` |
+| Animaciones | `arcoiris`, `celebracion`, `animacion` |
+| Apagado completo | `apagar` |
+
+El arnés usa pulsos de 150 ms para alas y de hasta 200 ms para torso, con al menos 400 ms de reposo entre movimientos consecutivos. Cada paso parte de un estado independiente. El script envía apagado entre pasos activos e intenta apagar al salir, incluso al interrumpirlo con Ctrl+C. Los tiempos son los programados por el proceso y dependen de cuánto tarden las llamadas HID. Los nombres de las posiciones siguen la asignación de `ibuddy` y se deben observar en la unidad conectada.
+
+En la batería realizada, Windows aceptó 53 informes y el usuario confirmó todos los efectos consultados, incluidos los cambios de color, el corazón, las alas, el torso en ambos sentidos y el apagado final.
