@@ -4,7 +4,7 @@ El proyecto incluye un controlador nativo de Windows, pruebas de hardware por co
 
 Podés probar la demo en **Simulación** sin un i-Buddy. Para usar el muñeco, cambiá a **USB real** y elegí una secuencia. Si querés que Teams active el i-Buddy automáticamente, instalá las dependencias opcionales y abrí **Iniciar i-Buddy.cmd**.
 
-- [Instalación y demo en Windows](#instalación-en-windows-11-x64)
+- [Instalación paso a paso en Windows](#instalación-en-windows-11-x64)
 - [Notificaciones de Microsoft Teams](#usar-el-i-buddy-con-microsoft-teams)
 - [Cómo funciona](#cómo-funciona)
 - [Solución de problemas](#solución-de-problemas)
@@ -12,20 +12,48 @@ Podés probar la demo en **Simulación** sin un i-Buddy. Para usar el muñeco, c
 
 ## Instalación en Windows 11 x64
 
-1. Instalá Python 3.13 x64 para tu usuario. También se probó Python 3.12 x64. Creá el entorno con una instalación de Windows independiente del entorno de un editor. [Descargas de Python para Windows](https://www.python.org/downloads/windows/).
-2. Extraé el ZIP del proyecto o cloná su repositorio. En PowerShell, abrí la carpeta que contiene `serve_demo.py`.
-3. Creá el entorno virtual y arrancá la demo. Los comandos ejecutan directamente el Python del entorno, así que no hace falta activar el entorno ni cambiar la política de PowerShell.
+Necesitás una PC con Windows 11 de 64 bits, conexión a Internet para la instalación y un i-Buddy USB. Para recibir avisos, usá la aplicación de escritorio de Microsoft Teams. Podés probar la demo sin el muñeco.
 
-   ```powershell
-   py -3.13 -m venv .venv
-   .\.venv\Scripts\python.exe -B .\serve_demo.py
-   ```
+### 1. Instalá Python
 
-   Si tu instalación expone Python como `python` en vez de `py`, usá `python -m venv .venv` en el primer comando. La demo y el diagnóstico USB usan la biblioteca estándar, sin paquetes de `pip`, Node.js ni controladores adicionales.
+Descargá el instalador oficial de 64 bits y abrí el archivo `.exe`. Elegí **Install Now** y, cuando termine, **Close**. Si ya tenés Python 3.13 de 64 bits, podés pasar al paso 2. [Descargar Python 3.13 para Windows x64](https://www.python.org/ftp/python/3.13.17/python-3.13.17-amd64.exe).
 
-4. En la página que se abre elegí **Simulación** o conectá el i-Buddy y seleccioná **USB real**. Elegí una secuencia. **Detener y apagar** interrumpe la animación. **Cerrar i-Buddy** apaga el muñeco y cierra el servidor local.
+### 2. Descargá y extraé i-Buddy
 
-La página se sirve en `http://127.0.0.1:8765/`. Si el navegador no se abre automáticamente, copiá la dirección impresa en PowerShell. Si el puerto está ocupado, agregá `--port 0` para elegir uno libre. Para cerrar la demo, presioná Ctrl+C en PowerShell. La consola tiene que seguir abierta mientras usás el navegador.
+Descargá el ZIP. En el Explorador de archivos, hacé clic derecho sobre el ZIP y elegí **Extraer todo…** y después **Extraer**. Abrí la carpeta extraída hasta ver **Iniciar i-Buddy** y **README**. Windows puede ocultar las extensiones `.cmd` y `.md`. [Descargar i-Buddy en ZIP](https://github.com/nachoim20/i-Buddy./archive/refs/heads/main.zip).
+
+### 3. Prepará la app una sola vez
+
+En esa carpeta, hacé clic en la barra de direcciones del Explorador, donde aparece la ruta. Escribí `powershell` y presioná **Enter**. En la ventana que se abre, pegá todo el bloque y presioná **Enter**.
+
+```powershell
+& {
+    $python = "$env:LOCALAPPDATA\Programs\Python\Python313\python.exe"
+    if (Test-Path -LiteralPath $python) {
+        & $python -m venv .venv
+    } elseif (Get-Command py.exe -ErrorAction SilentlyContinue) {
+        py -3.13 -m venv .venv
+    } else {
+        throw "Instala Python 3.13 siguiendo el paso 1."
+    }
+    if ($LASTEXITCODE -ne 0) { throw "No se pudo preparar Python. Revisa el paso 1." }
+    .\.venv\Scripts\python.exe -m pip install --only-binary=:all: -r .\requirements-teams.txt
+    if ($LASTEXITCODE -ne 0) { throw "No se completo la instalacion. Verifica tu conexion y que abriste la carpeta de i-Buddy." }
+    Write-Host "Listo. Ya podes abrir Iniciar i-Buddy desde el Explorador."
+}
+```
+
+Cuando veas **Listo**, cerrá PowerShell. Si aparece **No Python at…**, renombrá la carpeta `.venv` a `.venv-anterior` y repetí este paso.
+
+### 4. Abrí i-Buddy y probá las luces
+
+Conectá el muñeco por USB y abrí Teams de escritorio. Hacé doble clic en **Iniciar i-Buddy** (`Iniciar i-Buddy.cmd`). En la página que se abre, elegí **USB real** y tocá **Espectro**. La cabeza debería recorrer varios colores. Para probar sin el muñeco, elegí **Simulación**.
+
+Cuando la página diga **Teams · Escuchando**, i-Buddy queda listo para los avisos. Podés cerrar la pestaña y seguirá en segundo plano. **Cerrar i-Buddy** dentro de la página detiene la app. La próxima vez basta con abrir **Iniciar i-Buddy**.
+
+### Solo probar la demo
+
+Si preferís probar la demo desde PowerShell sin instalar las dependencias de Teams, creá `.venv` con `py -3.13 -m venv .venv` y ejecutá `.\.venv\Scripts\python.exe -B .\serve_demo.py` desde la carpeta del proyecto. También se probó Python 3.12 x64. La página se sirve en `http://127.0.0.1:8765/`. Si el puerto está ocupado, agregá `--port 0`. Ctrl+C en la consola cierra la demo.
 
 ### Qué hace la demo
 
@@ -36,21 +64,37 @@ La página se sirve en `http://127.0.0.1:8765/`. Si el navegador no se abre auto
 
 ## Usar el i-Buddy con Microsoft Teams
 
-Iniciá sesión en el cliente de escritorio de Teams, conectá el i-Buddy y ejecutá esto desde la carpeta del proyecto en PowerShell con tu usuario de Windows.
+Después de seguir los pasos de arriba, abrí **Iniciar i-Buddy** con el muñeco conectado y con tu sesión abierta en Teams de escritorio. La demo muestra si el lector está escuchando y si hay un aviso en espera.
+
+Si querés usar el diagnóstico o el lector por consola, cerrá i-Buddy desde la demo y ejecutá lo siguiente en PowerShell desde la carpeta del proyecto.
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install --only-binary=:all: -r .\requirements-teams.txt
 .\.venv\Scripts\python.exe -B .\teams_listener.py --diagnostico
 .\.venv\Scripts\python.exe -B .\teams_listener.py
 ```
 
-Después de instalar `requirements-teams.txt`, también podés abrir **Iniciar i-Buddy.cmd**. El lanzador inicia Teams si está cerrado y abre el HTML de pruebas con `pythonw.exe` en segundo plano. En esta PC, el acceso directo del escritorio apunta directamente a `pythonw.exe` para evitar el CMD. La página indica si el lector de Teams está escuchando. Si llega un aviso durante una animación, la página indica que el USB estaba ocupado. Usá **Cerrar i-Buddy** en el HTML para detener las pruebas y el lector. Teams puede seguir abierto.
+Si usás el lector por consola, dejala abierta mientras quieras recibir avisos. Ctrl+C detiene el lector. Si Windows devuelve `DENIED` o `UNSPECIFIED`, revisá el acceso a las notificaciones para aplicaciones de escritorio en **Configuración → Privacidad y seguridad → Notificaciones**, según la disponibilidad en tu equipo. El diagnóstico muestra el permiso y la cantidad de avisos de Teams que expone Windows. Si no llega un aviso al centro de notificaciones, revisá los avisos en Teams y Windows. [Permiso de acceso al lector de notificaciones](https://learn.microsoft.com/en-us/windows/apps/develop/notifications/app-notifications/notification-listener), [configuración de notificaciones de Teams](https://support.microsoft.com/en-us/teams/notifications-settings/manage-notifications-in-microsoft-teams).
 
 ### Inicio automático en segundo plano
 
-El acceso directo de inicio de Windows ejecuta `pythonw.exe` con `serve_demo.py --teams --background --no-browser --no-start-teams`. Arranca al iniciar sesión y espera a que Teams esté abierto. El acceso directo del escritorio sigue disponible para abrir la demo manualmente. Para desactivar el inicio automático, abrí `shell:startup` desde **Ejecutar** y quitá el acceso directo **i-Buddy for Teams** de esa carpeta.
+Si querés que i-Buddy arranque al iniciar tu sesión de Windows, abrí PowerShell desde la carpeta de i-Buddy como en el paso 3. Pegá este bloque y presioná **Enter**.
 
-Dejá la consola abierta mientras quieras recibir avisos. Ctrl+C detiene el lector. Si Windows devuelve `DENIED` o `UNSPECIFIED`, revisá el acceso a las notificaciones para aplicaciones de escritorio en **Configuración → Privacidad y seguridad → Notificaciones**, según la disponibilidad en tu equipo. El diagnóstico muestra el permiso y la cantidad de avisos de Teams que expone Windows. Si no llega un aviso al centro de notificaciones, revisá los avisos en Teams y Windows. [Permiso de acceso al lector de notificaciones](https://learn.microsoft.com/en-us/windows/apps/develop/notifications/app-notifications/notification-listener), [configuración de notificaciones de Teams](https://support.microsoft.com/en-us/teams/notifications-settings/manage-notifications-in-microsoft-teams).
+```powershell
+& {
+    $python = (Resolve-Path -LiteralPath .\.venv\Scripts\pythonw.exe -ErrorAction Stop).Path
+    $demo = (Resolve-Path -LiteralPath .\serve_demo.py -ErrorAction Stop).Path
+    $inicio = [Environment]::GetFolderPath('Startup')
+    $w = New-Object -ComObject WScript.Shell
+    $acceso = $w.CreateShortcut((Join-Path $inicio 'i-Buddy for Teams.lnk'))
+    $acceso.TargetPath = $python
+    $acceso.Arguments = '-B "{0}" --teams --background --no-browser --no-start-teams' -f $demo
+    $acceso.WorkingDirectory = Split-Path -Parent $demo
+    $acceso.Save()
+    Write-Host "Listo. i-Buddy se iniciara al entrar a Windows."
+}
+```
+
+La próxima vez que inicies sesión, i-Buddy quedará escuchando en segundo plano y esperará a que abras Teams. Podés abrir la demo en cualquier momento con **Iniciar i-Buddy**. Para desactivar el inicio automático, abrí `shell:startup` desde **Ejecutar** y quitá **i-Buddy for Teams** de esa carpeta.
 
 | Aviso de Teams detectado por Windows | Animación |
 | --- | --- |
