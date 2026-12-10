@@ -2,11 +2,15 @@
 
 import argparse
 import asyncio
+from datetime import datetime, timezone
+import sqlite3
 import sys
 
 from ibuddy_hid import WindowsHid
 from ibuddy_sequences import run_steps
+from teams_activity_log import TeamsActivityCounter
 from teams_events import ANIMATIONS, PRIORITY, NewNotifications, classify, is_teams
+from teams_windows_store import StoredNotification, WindowsNotificationStore
 
 
 class ListenerUnavailable(RuntimeError):
@@ -28,6 +32,9 @@ class WindowsNotifications:
         self.listener = UserNotificationListener.current
         self.toast = NotificationKinds.TOAST
         self.allowed = UserNotificationListenerAccessStatus.ALLOWED
+        self.store = WindowsNotificationStore()
+        self.store_available = False
+        self.activity = TeamsActivityCounter()
 
     def check_access(self):
         status = self.listener.get_access_status()
@@ -40,21 +47,46 @@ class WindowsNotifications:
 
     async def snapshot(self):
         self.check_access()
-        async with asyncio.timeout(5):
-            notifications = await self.listener.get_notifications_async(self.toast)
-        teams = []
+        winrt_error = None
+        try:
+            async with asyncio.timeout(3):
+                notifications = await self.listener.get_notifications_async(self.toast)
+        except OSError as exc:
+            winrt_error = exc
+            notifications = ()
+        teams = {}
         for item in notifications:
             try:
                 app_info = item.app_info
                 if is_teams(app_info.app_user_model_id or "", getattr(app_info, "package_family_name", "")):
-                    teams.append(item)
+                    teams[item.id] = item
             except (AttributeError, OSError):
                 # Some shell notifications no longer resolve an AppInfo after removal.
                 continue
-        return teams
+        try:
+            stored = self.store.snapshot()
+            self.store_available = True
+        except (OSError, sqlite3.Error):
+            self.store_available = False
+        else:
+            for item in stored:
+                if item.kind == "llamada" or item.id not in teams:
+                    teams[item.id] = item
+        try:
+            activity_increased = self.activity.increased()
+        except OSError:
+            self.activity.available = False
+        else:
+            if activity_increased and -1 not in teams:
+                teams[-1] = StoredNotification(-1, datetime.now(timezone.utc), "actividad")
+        if winrt_error is not None and not (self.store_available or self.activity.available):
+            raise winrt_error
+        return list(teams.values())
 
     @staticmethod
     def event_type(item):
+        if isinstance(item, StoredNotification):
+            return item.kind
         try:
             binding = item.notification.visual.get_binding("ToastGeneric")
             if binding is not None:
@@ -98,6 +130,10 @@ async def listen(args):
         initial = await source.snapshot()
         print(f"Acceso permitido. Notificaciones de Teams visibles para Windows: {len(initial)}.",
               flush=True)
+        if source.store_available:
+            print("Avisos e insignia de no leídos de Windows disponibles.", flush=True)
+        if source.activity.available:
+            print("Contador local de actividad de Teams disponible.", flush=True)
         return 0
 
     def ready():

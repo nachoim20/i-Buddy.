@@ -12,18 +12,18 @@ Podés probar la demo en **Simulación** sin un i-Buddy. Para usar el muñeco, c
 
 ## Instalación en Windows 11 x64
 
-1. Instalá Python 3.12 x64 para tu usuario. Durante las pruebas se usó Python 3.12.16 AMD64. [Descargas de Python para Windows](https://www.python.org/downloads/windows/).
+1. Instalá Python 3.13 x64 para tu usuario. También se probó Python 3.12 x64. Creá el entorno con una instalación de Windows independiente del entorno de un editor. [Descargas de Python para Windows](https://www.python.org/downloads/windows/).
 2. Extraé el ZIP del proyecto o cloná su repositorio. En PowerShell, abrí la carpeta que contiene `serve_demo.py`.
 3. Creá el entorno virtual y arrancá la demo. Los comandos ejecutan directamente el Python del entorno, así que no hace falta activar el entorno ni cambiar la política de PowerShell.
 
    ```powershell
-   py -3.12 -m venv .venv
+   py -3.13 -m venv .venv
    .\.venv\Scripts\python.exe -B .\serve_demo.py
    ```
 
    Si tu instalación expone Python como `python` en vez de `py`, usá `python -m venv .venv` en el primer comando. La demo y el diagnóstico USB usan la biblioteca estándar, sin paquetes de `pip`, Node.js ni controladores adicionales.
 
-4. En la página que se abre elegí **Simulación** o conectá el i-Buddy y seleccioná **USB real**. Elegí una de las seis secuencias. **Detener y apagar** interrumpe la animación. **Cerrar i-Buddy** apaga el muñeco y cierra el servidor local.
+4. En la página que se abre elegí **Simulación** o conectá el i-Buddy y seleccioná **USB real**. Elegí una secuencia. **Detener y apagar** interrumpe la animación. **Cerrar i-Buddy** apaga el muñeco y cierra el servidor local.
 
 La página se sirve en `http://127.0.0.1:8765/`. Si el navegador no se abre automáticamente, copiá la dirección impresa en PowerShell. Si el puerto está ocupado, agregá `--port 0` para elegir uno libre. Para cerrar la demo, presioná Ctrl+C en PowerShell. La consola tiene que seguir abierta mientras usás el navegador.
 
@@ -46,18 +46,31 @@ Iniciá sesión en el cliente de escritorio de Teams, conectá el i-Buddy y ejec
 
 Después de instalar `requirements-teams.txt`, también podés abrir **Iniciar i-Buddy.cmd**. El lanzador inicia Teams si está cerrado y abre el HTML de pruebas con `pythonw.exe` en segundo plano. En esta PC, el acceso directo del escritorio apunta directamente a `pythonw.exe` para evitar el CMD. La página indica si el lector de Teams está escuchando. Si llega un aviso durante una animación, la página indica que el USB estaba ocupado. Usá **Cerrar i-Buddy** en el HTML para detener las pruebas y el lector. Teams puede seguir abierto.
 
+### Inicio automático en segundo plano
+
+El acceso directo de inicio de Windows ejecuta `pythonw.exe` con `serve_demo.py --teams --background --no-browser --no-start-teams`. Arranca al iniciar sesión y espera a que Teams esté abierto. El acceso directo del escritorio sigue disponible para abrir la demo manualmente. Para desactivar el inicio automático, abrí `shell:startup` desde **Ejecutar** y quitá el acceso directo **i-Buddy for Teams** de esa carpeta.
+
 Dejá la consola abierta mientras quieras recibir avisos. Ctrl+C detiene el lector. Si Windows devuelve `DENIED` o `UNSPECIFIED`, revisá el acceso a las notificaciones para aplicaciones de escritorio en **Configuración → Privacidad y seguridad → Notificaciones**, según la disponibilidad en tu equipo. El diagnóstico muestra el permiso y la cantidad de avisos de Teams que expone Windows. Si no llega un aviso al centro de notificaciones, revisá los avisos en Teams y Windows. [Permiso de acceso al lector de notificaciones](https://learn.microsoft.com/en-us/windows/apps/develop/notifications/app-notifications/notification-listener), [configuración de notificaciones de Teams](https://support.microsoft.com/en-us/teams/notifications-settings/manage-notifications-in-microsoft-teams).
 
 | Aviso de Teams detectado por Windows | Animación |
 | --- | --- |
-| Aviso general, incluidos los mensajes que aparecen como aviso de Windows | Cabeza azul |
+| Aviso general o aumento del contador de no leídos de Teams | Dos giros de torso, dos aleteos, un destello blanco y un cierre violeta con el corazón encendido. Durante una llamada, dos pulsos de corazón con la cabeza roja fija. |
 | Título reconocible de mención directa | Amarillo y corazón |
-| Título reconocible de llamada entrante | Cian, corazón y alas |
+| Llamada entrante detectada | Baile, aleteos, cambios de color y corazón parpadeante |
 | Título reconocible de reacción | Magenta y corazón |
+| Llamada o reunión activa en Teams de escritorio | Cabeza roja fija y un aleteo breve cada 30 s |
 
-La distinción por título es orientativa en español e inglés. Cada aviso de Teams con un título distinto de los patrones conocidos dispara el aviso general. La detección depende de que el cliente emita una notificación de Windows. El lector ignora el historial previo al inicio y agrupa los avisos que aparecen juntos para ejecutar una sola animación. Presencia, favoritos y ciclo de reuniones todavía requieren otro proveedor o una comprobación específica.
+La distinción por título es orientativa en español e inglés. El respaldo local de Windows permite detectar aumentos del contador de no leídos y reconocer un aviso que Windows marque como llamada entrante. Un cambio de contador dispara el baile violeta, sin atribuirlo a una persona. El lector ignora el historial previo al inicio y agrupa los avisos simultáneos para ejecutar una sola animación. Presencia y favoritos siguen pendientes.
 
-El lector filtra por la identidad del cliente `MSTeams` antes de consultar el título. Solo procesa ese título en memoria. La consola registra categorías y resultados USB, sin cuerpos, remitentes, títulos ni IDs de notificaciones. La conexión es local y no requiere una aplicación registrada en Entra ID. [PyWinRT](https://pywinrt.readthedocs.io/en/latest/installing/).
+La app detecta mensajes nuevos que aparecen en el chat abierto del cliente de escritorio consultando la marca temporal y la posición de los controles de accesibilidad. Ese respaldo requiere que Teams muestre el mensaje en el chat y use el diseño que alinea los mensajes recibidos a la izquierda. También avisa cuando una conversación que Teams expone en la lista cambia a **Mensaje sin leer**. La consulta solo emite un evento de mensaje. Si una conversación queda marcada como no leída y recibe otro mensaje, o si Teams deja de exponer su fila, el aviso depende de las notificaciones de Windows o de un aumento del contador agregado de actividad de Teams. Los avisos recibidos mientras se ejecuta otra secuencia esperan a que termine, agrupados por prioridad.
+
+Cuando el cliente de escritorio muestra el timbre, i-Buddy encadena ciclos con giros de torso, dos aleteos, siete colores y un corazón intermitente. Respeta el reposo entre pulsos de motor. La animación se corta al atender, rechazar o cuando deja de sonar. Si el único aviso es una notificación de Windows, se reproduce un ciclo. En la demo podés probar un ciclo con el botón **Llamada entrante**.
+
+El modo web con Teams también comprueba los controles de llamada que expone el cliente de escritorio a la API de accesibilidad de Windows. Durante una llamada activa mantiene la cabeza roja, incluso mientras mueve las alas. Inicia un ciclo breve de aleteo cada 30 s y al terminar la llamada apaga la luz. Si pausás el efecto con **Detener y apagar**, podés recuperarlo en la misma llamada con **Reanudar aviso de llamada**. El siguiente aleteo empieza 30 s después de reanudar. [Controles de llamada de Teams](https://support.microsoft.com/en-us/accessibility/teams/use-a-screen-reader-to-make-and-answer-calls-in-microsoft-teams).
+
+Mientras se muestra el aviso, la app mantiene abierta la conexión USB y reenvía el rojo cada 150 ms cuando los motores están en reposo. El reenvío nunca repite un pulso de motor.
+
+El lector filtra por la identidad del cliente `MSTeams` antes de consultar el título. Solo procesa ese título en memoria. El respaldo abre la base local de notificaciones de Windows en modo de solo lectura para identificar el escenario del aviso y el valor de la insignia. La consulta de controles de llamada solo devuelve el estado de la ventana. La consola registra categorías y resultados USB, sin cuerpos, remitentes, títulos ni IDs de notificaciones. La conexión es local y no requiere una aplicación registrada en Entra ID. [Insignias de Windows](https://learn.microsoft.com/en-us/windows/apps/develop/notifications/badges), [PyWinRT](https://pywinrt.readthedocs.io/en/latest/installing/).
 
 Para verificar las animaciones directamente o ver las categorías sin mover el muñeco:
 
@@ -85,6 +98,8 @@ flowchart LR
 | `ibuddy_hid.py` | Detección de interfaces HID, selección del i-Buddy y envío de informes comprobados por Win32. |
 | `ibuddy_sequences.py` | Secuencias compartidas con pulsos breves, pausas de motor y apagado de salida. |
 | `teams_listener.py` y `teams_events.py` | Lectura local de avisos nuevos de Teams, clasificación orientativa y selección de una animación. También ofrecen modo de consola. |
+| `teams_windows_store.py` | Lectura de respaldo de avisos e insignia de no leídos del centro de notificaciones. |
+| `teams_call_status.py` y `teams_call_status.ps1` | Detección local y de solo lectura de controles de llamada del cliente de escritorio. |
 | `test_ibuddy.py` | Diagnóstico de las interfaces y pruebas individuales de luces, alas y torso. |
 
 ## Solución de problemas
@@ -93,9 +108,11 @@ flowchart LR
 | --- | --- |
 | La página se abre y el muñeco queda apagado | Verificá que esté seleccionado **USB real** y ejecutá `test_ibuddy.py diagnostico` con el mismo usuario que abrió la demo. |
 | Windows informa acceso denegado o dispositivo ocupado | Cerrá otras aplicaciones que usen el i-Buddy y ejecutá la prueba desde tu sesión normal de Windows. |
-| Escucha activa y ningún aviso de Teams | Confirmá que el mensaje aparece como aviso del cliente de Teams en el centro de notificaciones de Windows. El lector observa avisos nuevos desde que se inicia. |
+| Escucha activa y ningún aviso de Teams | Minimizá el chat que estás probando y confirmá que el mensaje genera un aviso de Windows o aumenta el contador de no leídos de Teams. El lector observa cambios desde que se inicia. |
+| La luz roja no aparece durante una llamada | Usá el cliente de escritorio de Teams y comprobá que la página indique **Detección de llamadas activa**. El lector se basa en los controles de la ventana de Teams. |
 | El HTML no abre | Reabrí el lanzador o ejecutá `serve_demo.py --port 0` con el Python del entorno para elegir un puerto libre. |
 | El lector no encuentra PyWinRT | Instalá `requirements-teams.txt` con el mismo Python que vas a usar para lanzar la app. La simulación web sigue disponible. |
+| Al abrir i-Buddy aparece **No Python at…** | El entorno virtual apunta a una instalación de Python que ya no está en esa ruta. Renombrá el entorno anterior, creá uno nuevo con Python x64 instalado para tu usuario y volvé a instalar `requirements-teams.txt`. |
 
 ## Obtener y compartir el proyecto
 

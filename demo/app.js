@@ -13,12 +13,15 @@ const headStatus = document.querySelector("#head-status");
 const heartStatus = document.querySelector("#heart-status");
 const motorStatus = document.querySelector("#motor-status");
 const tip = document.querySelector("#tip");
+const teamsPanel = document.querySelector("#teams-panel");
 const teamsStatus = document.querySelector("#teams-status");
+const resumeCallButton = document.querySelector("#resume-call");
 const sceneNames = {
   espectro: "Espectro", latido: "Latido doble", celebracion: "Celebración",
   baile: "Baile RGB", aleteo: "Aleteo neón", ola: "Ola de luces",
+  "llamada-entrante": "Llamada entrante",
 };
-const teamsNames = { notificacion: "aviso general", mencion: "mención", llamada: "llamada", reaccion: "reacción" };
+const teamsNames = { actividad: "actividad no leída", insignia: "novedad no leída", notificacion: "aviso general", mensaje: "mensaje del chat", mencion: "mención", llamada: "llamada", reaccion: "reacción" };
 const colors = ["apagada", "roja", "verde", "amarilla", "azul", "magenta", "cian", "blanca"];
 const selectedMode = () => modes.querySelector("input:checked").value;
 
@@ -36,7 +39,7 @@ function displayStatus(message, error = false) {
 function render() {
   const mode = selectedMode();
   const showingRun = state.busy || mode === state.mode;
-  const outputs = showingRun ? (state.outputs || 0) : 0;
+  const outputs = showingRun ? (state.outputs || 0) : mode === "usb" ? (state.usb_outputs || 0) : 0;
   const color = colors[(outputs >> 4) & 7];
   const heart = Boolean(outputs & 0x80);
   const wings = outputs & 8 ? "up" : outputs & 4 ? "down" : "off";
@@ -62,14 +65,26 @@ function render() {
   progress.max = showingRun ? (state.total || 1) : 1;
   progress.value = showingRun ? (state.progress || 0) : 0;
   tip.hidden = mode === "usb";
-  teamsStatus.hidden = closed || !state.teams_status || state.teams_status === "desactivado";
+  teamsPanel.hidden = closed || !state.teams_status || state.teams_status === "desactivado";
+  resumeCallButton.hidden = !state.teams_call_active || !state.teams_call_paused;
+  resumeCallButton.disabled = requesting || disconnected;
   let teamsMessage = "Teams · Iniciando el lector de notificaciones…";
   if (state.teams_status === "escuchando") {
     const last = state.teams_event ? ` Último aviso: ${teamsNames[state.teams_event]}.` : "";
-    const skipped = state.teams_skipped ? " El USB estaba ocupado." : "";
-    teamsMessage = `Teams · Escuchando avisos para el i-Buddy USB.${last}${skipped}`;
+    const pending = state.teams_pending ? " Hay un aviso en espera." : "";
+    const source = state.teams_activity_available || state.teams_badge_available ?
+      "avisos y novedades no leídas" : "avisos de Windows";
+    teamsMessage = `Teams · Escuchando ${source} para el i-Buddy USB.${last}${pending}`;
   } else if (state.teams_status === "error") {
     teamsMessage = `Teams · ${state.teams_error}`;
+  }
+  if (state.teams_call_active) {
+    teamsMessage += state.teams_call_paused ? " Llamada en curso. Efecto pausado." :
+      ` Llamada en curso. Luz roja y un aleteo cada ${state.teams_call_interval_s || 30} s.`;
+  } else if (state.teams_call_ringing) {
+    teamsMessage += " Llamada entrante.";
+  } else if (state.teams_call_probe) {
+    teamsMessage += " Detección de llamadas activa.";
   }
   if (teamsStatus.textContent !== teamsMessage) teamsStatus.textContent = teamsMessage;
   teamsStatus.classList.toggle("error", state.teams_status === "error");
@@ -149,6 +164,7 @@ for (const button of scenes) {
   button.addEventListener("click", () => command("play", button.dataset.scene));
 }
 stopButton.addEventListener("click", () => command("stop"));
+resumeCallButton.addEventListener("click", () => command("resume-call"));
 exitButton.addEventListener("click", () => command("exit"));
 modes.addEventListener("change", render);
 poll();
