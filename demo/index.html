@@ -84,6 +84,11 @@
             <span class="scene-copy"><strong>Ola de luces</strong><span>Una ola de color con pulsos de corazón</span></span>
             <span class="play" aria-hidden="true"></span>
           </button>
+          <button type="button" class="scene" data-scene="llamada-entrante">
+            <span class="scene-icon pulse" aria-hidden="true">♥</span>
+            <span class="scene-copy"><strong>Llamada entrante</strong><span>Baile, aleteos, colores y corazón parpadeante</span></span>
+            <span class="play" aria-hidden="true"></span>
+          </button>
         </div>
         <div class="activity">
           <p id="status" role="status">Listo para simular.</p>
@@ -92,7 +97,10 @@
         </div>
       </section>
     </div>
-    <p class="teams-status" id="teams-status" role="status" hidden></p>
+    <section class="teams-status" id="teams-panel" aria-label="Microsoft Teams" hidden>
+      <p id="teams-status" role="status"></p>
+      <button class="resume-call" id="resume-call" type="button" hidden>Reanudar aviso de llamada</button>
+    </section>
     <footer class="demo-footer">
       <p class="tip" id="tip">Para usar el muñeco conectado, elegí <strong>USB real</strong> y reproducí una secuencia.</p>
       <button class="exit" id="exit" type="button">Cerrar i-Buddy</button>

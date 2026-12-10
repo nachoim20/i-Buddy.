@@ -123,8 +123,12 @@ progress::-moz-progress-bar { background: var(--lime); border-radius: 1rem; }
 .exit { flex-shrink: 0; margin-left: auto; padding: .5rem .72rem; border: 1px solid var(--stroke); background: transparent; border-radius: .5rem; color: var(--subtle); font-size: .9rem; }
 .exit:hover:not(:disabled) { border-color: #ffb7a7; color: #ffb7a7; }
 .exit:disabled { opacity: .58; }
-.teams-status { margin: 1rem 0; padding: .7rem .9rem; border: 1px solid var(--stroke); border-radius: .65rem; color: var(--subtle); font-size: .92rem; }
-.teams-status.error { color: #ffb7a7; }
+.teams-status { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin: 1rem 0; padding: .7rem .9rem; border: 1px solid var(--stroke); border-radius: .65rem; color: var(--subtle); font-size: .92rem; }
+.teams-status p { flex: 1 1 24rem; margin: 0; }
+.teams-status .error { color: #ffb7a7; }
+.resume-call { padding: .5rem .72rem; border: 1px solid var(--lime); border-radius: .5rem; background: transparent; color: var(--lime); }
+.resume-call:hover:not(:disabled) { background: var(--lime); color: #14201a; }
+.resume-call:disabled { opacity: .58; }
 
 @media (max-width: 55rem) {
   .console { grid-template-columns: minmax(0, 1fr); }
