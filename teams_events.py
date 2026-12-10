@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 import re
 from unicodedata import normalize
 
-from ibuddy_sequences import BLUE, GREEN, HEART, RED, WINGS, Step
+from ibuddy_sequences import BLUE, GREEN, HEART, LEFT, RED, RIGHT, WINGS, Step
 
 
 TEAMS_PACKAGE = "msteams_8wekyb3d8bbwe"
@@ -16,11 +16,35 @@ HINTS = (
     ("reaccion", re.compile(r"^(?:nueva reaccion|reaccion a tu mensaje|new reaction|reaction to your message)"
                             r"(?:$|[ :·–-])|(?: reacciono a tu mensaje| reacted to your message)[.!]?$")),
 )
+MESSAGE_ALERTS = ("actividad", "insignia", "notificacion", "mensaje")
+VIOLET = RED | BLUE
+MESSAGE_DANCE = (
+    Step("Giro a la izquierda en violeta", VIOLET | LEFT.outputs, .15),
+    Step("Giro a la derecha en violeta", VIOLET | RIGHT.outputs, .15),
+    Step("Alas arriba en violeta", VIOLET | WINGS[0].outputs, .15),
+    Step("Alas abajo en violeta", VIOLET | WINGS[1].outputs, .15),
+    Step("Destello violeta y corazón", VIOLET | HEART, .32),
+    Step("Alas arriba en violeta y corazón", VIOLET | HEART | WINGS[0].outputs, .15),
+    Step("Alas abajo en violeta", VIOLET | WINGS[1].outputs, .15),
+    Step("Destello blanco", RED | GREEN | BLUE, .24),
+    Step("Cierre violeta y corazón", VIOLET | HEART, .95),
+)
 ANIMATIONS = {
-    "notificacion": (Step("Aviso de Teams", BLUE, 0.52),),
+    **dict.fromkeys(MESSAGE_ALERTS, MESSAGE_DANCE),
     "reaccion": (Step("Reacción de Teams", RED | BLUE | HEART, 0.55),),
     "mencion": (Step("Mención de Teams", RED | GREEN | HEART, 0.65),),
-    "llamada": (Step("Llamada de Teams", GREEN | BLUE | HEART, 0.55), *WINGS),
+    "llamada": (
+        Step("Giro a la izquierda, cian y corazón", GREEN | BLUE | HEART | LEFT.outputs, .18),
+        Step("Giro a la derecha en magenta", RED | BLUE | RIGHT.outputs, .18),
+        Step("Alas arriba, azul y corazón", BLUE | HEART | WINGS[0].outputs, .15),
+        Step("Alas abajo en verde", GREEN | WINGS[1].outputs, .15),
+        Step("Destello amarillo y corazón", RED | GREEN | HEART, .26),
+        Step("Destello rojo", RED, .22),
+        Step("Alas arriba, blanco y corazón", RED | GREEN | BLUE | HEART | WINGS[0].outputs, .15),
+        Step("Alas abajo en cian", GREEN | BLUE | WINGS[1].outputs, .15),
+        Step("Destello violeta y corazón", VIOLET | HEART, .26),
+        Step("Destello blanco", RED | GREEN | BLUE, .22),
+    ),
 }
 PRIORITY = {kind: rank for rank, kind in enumerate(ANIMATIONS)}
 
